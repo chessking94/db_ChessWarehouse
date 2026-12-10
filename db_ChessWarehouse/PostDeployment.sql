@@ -64,7 +64,8 @@ FROM
     VALUES
         (1, 'Chess Game Analysis', 'game'),
         (2, 'Lichess Evaluations', 'lieval'),
-        (3, 'Unanalyzed Chess Games', 'game2')
+        (3, 'Unanalyzed Chess Games', 'game2'),
+        (4, 'Move Complexity', 'csv')
 ) AS v (FileTypeID, FileType, FileExtension)
 WHERE NOT EXISTS (SELECT 1 FROM dbo.FileTypes AS a WHERE a.FileTypeID = v.FileTypeID)
 
@@ -798,17 +799,17 @@ WHERE NOT EXISTS (SELECT 1 FROM dim.Ratings AS a WHERE a.RatingID = v.RatingID)
 ----Table: Scores
 SET IDENTITY_INSERT dim.Scores ON
 
-INSERT INTO dim.Scores (ScoreID, ScoreName, ScoreDesc, ScoreActive)
-SELECT v.ScoreID, v.ScoreName, v.ScoreDesc, v.ScoreActive
+INSERT INTO dim.Scores (ScoreID, ScoreName, ScoreDesc, ScoreActive, CalculateOnLoad)
+SELECT v.ScoreID, v.ScoreName, v.ScoreDesc, v.ScoreActive, v.CalculateOnLoad
 FROM 
 (
     VALUES
-        (0, 'TestScore', 'This score is used for testing purposes', 0),
-        (1, 'WinProbabilityLost', 'A measurement of the change in win probability based on the evaluation and individual game source/time control', 1),
-        (2, 'WinProbabilityLostEqual', 'A measurement of the change in win probability based on the evaluation and a predefined game source/time control', 0),
-        (3, 'EvaluationGroupComparison', 'A measurement of the historical difficulty in playing similar positions based on the T5 evaluations and individual game source/time control/ratings', 1),
-        (4, 'ContextualMoveQuality', 'Marries together the win probability lost by similar top move distributions based on game source and time control', 1)
-) AS v (ScoreID, ScoreName, ScoreDesc, ScoreActive)
+        (0, 'TestScore', 'This score is used for testing purposes', 0, 1),
+        (1, 'WinProbabilityLost', 'A measurement of the change in win probability based on the evaluation and individual game source/time control', 1, 1),
+        (2, 'WinProbabilityLostEqual', 'A measurement of the change in win probability based on the evaluation and a predefined game source/time control', 0, 1),
+        (3, 'EvaluationGroupComparison', 'A measurement of the historical difficulty in playing similar positions based on the T5 evaluations and individual game source/time control/ratings', 1, 1),
+        (4, 'ContextualMoveQuality', 'Marries together the win probability lost by similar top move distributions based on game source and time control.', 1, 0)
+) AS v (ScoreID, ScoreName, ScoreDesc, ScoreActive, CalculateOnLoad)
 WHERE NOT EXISTS (SELECT 1 FROM dim.Scores AS a WHERE a.ScoreID = v.ScoreID)
 
 SET IDENTITY_INSERT dim.Scores OFF

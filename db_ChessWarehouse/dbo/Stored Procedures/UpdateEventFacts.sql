@@ -1,4 +1,6 @@
-﻿CREATE PROCEDURE [dbo].[UpdateEventFacts]
+﻿CREATE PROCEDURE [dbo].[UpdateEventFacts] (
+	@FileID INT = NULL
+)
 
 AS
 
@@ -18,23 +20,30 @@ BEGIN
 		SET @mid = @mid + 1
 	END
 
+	DECLARE @EventsToRecalc TABLE (EventID INT NOT NULL)
+	INSERT INTO @EventsToRecalc (EventID)
+	SELECT DISTINCT EventID
+	FROM lake.Games
+	WHERE FileID = @FileID OR @FileID IS NULL
+
 	--add z-scores for fact.EventScores
 	SELECT
-		SourceID
-		,TimeControlID
-		,ScoreID
-		,COUNT(EventID) AS Ct_Score
-		,AVG(Score) AS Avg_Score
-		,STDEV(Score) AS SD_Score
+		es.SourceID
+		,es.TimeControlID
+		,es.ScoreID
+		,COUNT(es.EventID) AS Ct_Score
+		,AVG(es.Score) AS Avg_Score
+		,STDEV(es.Score) AS SD_Score
 
 	INTO #tmpeventscores
 
-	FROM fact.EventScores
+	FROM fact.EventScores AS es
+	INNER JOIN @EventsToRecalc AS e ON es.EventID = e.EventID
 
 	GROUP BY
-		SourceID
-		,TimeControlID
-		,ScoreID
+		es.SourceID
+		,es.TimeControlID
+		,es.ScoreID
 
 
 	UPDATE es
@@ -95,6 +104,7 @@ BEGIN
 	SET Composite_Z = (fe.T1_Z*@T1_Weight + fe.ScACPL_Z*@ScACPL_Weight + es.Score_Z*@Score_Weight)/SQRT(POWER(@T1_Weight, 2) + POWER(@ScACPL_Weight, 2) + POWER(@Score_Weight, 2))
 	
 	FROM fact.EventScores AS es
+	INNER JOIN @EventsToRecalc AS e ON es.EventID = e.EventID
 	INNER JOIN fact.Event AS fe ON es.EventID = fe.EventID
 		AND es.SourceID = fe.SourceID
 		AND es.TimeControlID = fe.TimeControlID

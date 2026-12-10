@@ -1,4 +1,6 @@
-﻿CREATE PROCEDURE [dbo].[UpdateGameFacts]
+﻿CREATE PROCEDURE [dbo].[UpdateGameFacts] (
+	@FileID INT = NULL
+)
 
 AS
 
@@ -18,6 +20,12 @@ BEGIN
 		SET @mid = @mid + 1
 	END
 
+	DECLARE @GamesToRecalc TABLE (GameID INT NOT NULL)
+	INSERT INTO @GamesToRecalc (GameID)
+	SELECT GameID
+	FROM lake.Games
+	WHERE FileID = @FileID OR @FileID IS NULL
+
 	--add z-scores for fact.GameScores
 	SELECT
 		gs.SourceID
@@ -31,6 +39,7 @@ BEGIN
 	INTO #tmpgamescores
 
 	FROM fact.GameScores AS gs
+	INNER JOIN @GamesToRecalc AS tg ON gs.GameID = tg.GameID
 	INNER JOIN lake.Games AS g ON gs.GameID = g.GameID
 	INNER JOIN dim.TimeControlDetail AS td ON g.TimeControlDetailID = td.TimeControlDetailID
 
@@ -119,6 +128,7 @@ BEGIN
 	SET Composite_Z = (fg.T1_Z*@T1_Weight + fg.ScACPL_Z*@ScACPL_Weight + gs.Score_Z*@Score_Weight)/SQRT(POWER(@T1_Weight, 2) + POWER(@ScACPL_Weight, 2) + POWER(@Score_Weight, 2))
 
 	FROM fact.GameScores AS gs
+	INNER JOIN @GamesToRecalc AS tg ON gs.GameID = tg.GameID
 	INNER JOIN fact.Game AS fg ON gs.SourceID = fg.SourceID
 		AND gs.GameID = fg.GameID
 		AND gs.ColorID = fg.ColorID

@@ -82,7 +82,7 @@ BEGIN
 
 	CREATE TABLE #activescoreid (ScoreID TINYINT NOT NULL)
 	INSERT INTO #activescoreid
-	SELECT ScoreID FROM dim.Scores WHERE ScoreActive = 1
+	SELECT ScoreID FROM dim.Scores WHERE ScoreActive = 1 AND CalculateOnLoad = 1
 
 	SET @ScoreID = (SELECT TOP 1 ScoreID FROM #activescoreid)
 	WHILE @ScoreID IS NOT NULL
